@@ -38,7 +38,16 @@ public class MoveControl : MonoBehaviour
         float horizontal=Input.GetAxis("Horizontal");
         float vertical=Input.GetAxis("Vertical");
 
-        Vector3 direction=new Vector3(horizontal,0f,vertical);
+        // Movement relative to camera direction
+        Transform cam = Camera.main.transform;
+        Vector3 forward = cam.forward;
+        Vector3 right = cam.right;
+        forward.y = 0f;
+        right.y = 0f;
+        forward.Normalize();
+        right.Normalize();
+
+        Vector3 direction = forward * vertical + right * horizontal;
 
         currentSpeed=Input.GetKeyDown(KeyCode.LeftShift) ? sprintSpeed:moveSpeed;
 
