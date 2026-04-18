@@ -13,12 +13,16 @@ public class MoveControl : MonoBehaviour
     float gravity=-9.81f;
     [SerializeField] float jumpHeight=2f;
     float yVelocity=0f;
-    
+
+    [Header("Rotation")]
+    [SerializeField] float rotationSpeed=10f;
+    Animator animator;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        animator=GetComponent<Animator>();
         controller=GetComponent<CharacterController>();
     }
 
@@ -31,6 +35,8 @@ public class MoveControl : MonoBehaviour
         move();
         jump();
         fly();
+
+        animator.SetBool("isFly", isFly);
     }
 
     void move()
@@ -49,10 +55,22 @@ public class MoveControl : MonoBehaviour
 
         Vector3 direction = forward * vertical + right * horizontal;
 
+        // Rotate player towards movement direction
+        if (direction.magnitude >= 0.1f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
+
         currentSpeed=Input.GetKeyDown(KeyCode.LeftShift) ? sprintSpeed:moveSpeed;
 
         direction.y=yVelocity;
 
+        animator.SetFloat("speed",controller.velocity.magnitude);
+        /*if(direction.x!=0 || direction.y!=0)
+            animator.SetFloat("speed",2f);
+        else
+            animator.SetFloat("speed",0f);*/
         controller.Move(direction*currentSpeed*Time.deltaTime);
     }
 
