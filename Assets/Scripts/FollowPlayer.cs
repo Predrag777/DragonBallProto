@@ -19,8 +19,14 @@ public class FollowPlayer : MonoBehaviour
     [SerializeField] float clipPadding = 0.3f;
     [SerializeField] LayerMask collisionMask = ~0;
 
+    [Header("Lock-On")]
+    [SerializeField] float lockOnRange = 30f;
+
     float yaw;
     float pitch;
+
+    Transform lockedTarget;
+    public Transform LockedTarget => lockedTarget;
 
     void Start()
     {
@@ -36,6 +42,50 @@ public class FollowPlayer : MonoBehaviour
     {
         if (targetPlayer == null) return;
 
+        // Lock-on toggle
+        if (Input.GetMouseButtonDown(1))
+        {
+            if (lockedTarget != null)
+                lockedTarget = null;
+            else
+                lockedTarget = FindClosestEnemy();
+        }
+
+        // Validate locked target is still alive
+        if (lockedTarget != null)
+        {
+            EnemyController ec = lockedTarget.GetComponent<EnemyController>();
+            if (ec == null || ec.health <= 0)
+                lockedTarget = null;
+        }
+
+        if (lockedTarget != null)
+        {
+            // Lock-on camera: look at midpoint between player and enemy
+            Vector3 pivotPoint = targetPlayer.position + offset;
+            Vector3 dirToEnemy = (lockedTarget.position - targetPlayer.position).normalized;
+            Vector3 desiredPosition = pivotPoint - dirToEnemy * distance + Vector3.up * 2f;
+
+            // Anti-clipping
+            float actualDistance = distance;
+            if (Physics.SphereCast(pivotPoint, clipPadding, (desiredPosition - pivotPoint).normalized,
+                out RaycastHit hit, distance, collisionMask))
+            {
+                actualDistance = Mathf.Max(hit.distance, minDistance);
+                desiredPosition = pivotPoint + (desiredPosition - pivotPoint).normalized * actualDistance;
+            }
+
+            transform.position = Vector3.Lerp(transform.position, desiredPosition, Time.deltaTime * 5f);
+            Vector3 lookPoint = (targetPlayer.position + lockedTarget.position) * 0.5f + Vector3.up * 1f;
+            transform.LookAt(lookPoint);
+
+            // Update yaw/pitch so free look resumes smoothly
+            yaw = transform.eulerAngles.y;
+            pitch = transform.eulerAngles.x;
+            if (pitch > 180f) pitch -= 360f;
+            return;
+        }
+
         // Mouse input for free look
         yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
         pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
@@ -43,20 +93,41 @@ public class FollowPlayer : MonoBehaviour
 
         // Desired camera position
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 pivotPoint = targetPlayer.position + offset;
-        Vector3 desiredPosition = pivotPoint - rotation * Vector3.forward * distance;
+        Vector3 pivotPoint2 = targetPlayer.position + offset;
+        Vector3 desiredPosition2 = pivotPoint2 - rotation * Vector3.forward * distance;
 
         // Anti-clipping: raycast from pivot to desired position
-        float actualDistance = distance;
-        if (Physics.SphereCast(pivotPoint, clipPadding, (desiredPosition - pivotPoint).normalized,
-            out RaycastHit hit, distance, collisionMask))
+        float actualDist = distance;
+        if (Physics.SphereCast(pivotPoint2, clipPadding, (desiredPosition2 - pivotPoint2).normalized,
+            out RaycastHit hit2, distance, collisionMask))
         {
-            actualDistance = Mathf.Max(hit.distance, minDistance);
+            actualDist = Mathf.Max(hit2.distance, minDistance);
         }
 
-        Vector3 finalPosition = pivotPoint - rotation * Vector3.forward * actualDistance;
+        Vector3 finalPosition = pivotPoint2 - rotation * Vector3.forward * actualDist;
 
         transform.position = finalPosition;
-        transform.LookAt(pivotPoint);
+        transform.LookAt(pivotPoint2);
+    }
+
+    Transform FindClosestEnemy()
+    {
+        GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
+        Transform closest = null;
+        float closestDist = lockOnRange;
+
+        foreach (GameObject enemy in enemies)
+        {
+            EnemyController ec = enemy.GetComponent<EnemyController>();
+            if (ec == null || ec.health <= 0) continue;
+
+            float dist = Vector3.Distance(targetPlayer.position, enemy.transform.position);
+            if (dist < closestDist)
+            {
+                closestDist = dist;
+                closest = enemy.transform;
+            }
+        }
+        return closest;
     }
 }

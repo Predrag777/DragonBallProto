@@ -35,6 +35,7 @@ public class MoveControl : MonoBehaviour
         move();
         jump();
         fly();
+        lockOnRotation();
 
         animator.SetBool("isFly", isFly);
     }
@@ -44,29 +45,50 @@ public class MoveControl : MonoBehaviour
         float horizontal=Input.GetAxis("Horizontal");
         float vertical=Input.GetAxis("Vertical");
 
-        // Movement relative to camera direction
-        Transform cam = Camera.main.transform;
-        Vector3 forward = cam.forward;
-        Vector3 right = cam.right;
-        forward.y = 0f;
-        right.y = 0f;
-        forward.Normalize();
-        right.Normalize();
+        Vector3 direction;
 
-        Vector3 direction = forward * vertical + right * horizontal;
+        FollowPlayer cam_follow = Camera.main.GetComponent<FollowPlayer>();
+        bool lockedOn = cam_follow != null && cam_follow.LockedTarget != null;
 
-        // Rotate player towards movement direction
-        if (direction.magnitude >= 0.1f)
+        if (lockedOn && isFly)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(direction);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+            // In flight + lock-on: forward goes directly towards enemy (all axes)
+            Vector3 dirToEnemy = (cam_follow.LockedTarget.position - transform.position).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, dirToEnemy).normalized;
+            Vector3 up = Vector3.Cross(dirToEnemy, right);
+            direction = dirToEnemy * vertical + right * horizontal;
+        }
+        else
+        {
+            // Movement relative to camera direction
+            Transform cam = Camera.main.transform;
+            Vector3 forward = cam.forward;
+            Vector3 right = cam.right;
+            forward.y = 0f;
+            right.y = 0f;
+            forward.Normalize();
+            right.Normalize();
+            direction = forward * vertical + right * horizontal;
+        }
+
+        // Rotate player towards movement direction (only when not locked on)
+        if (!lockedOn)
+        {
+            if (direction.magnitude >= 0.1f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+            }
         }
 
         currentSpeed=Input.GetKeyDown(KeyCode.LeftShift) ? sprintSpeed:moveSpeed;
 
         direction.y=yVelocity;
 
-        animator.SetFloat("speed",controller.velocity.magnitude);
+        if(!controller.isGrounded)
+            animator.SetFloat("speed",0f);
+        else
+            animator.SetFloat("speed",controller.velocity.magnitude);
         /*if(direction.x!=0 || direction.y!=0)
             animator.SetFloat("speed",2f);
         else
@@ -87,6 +109,7 @@ public class MoveControl : MonoBehaviour
             if(controller.isGrounded){
                 isFly=false;
                 yVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                animator.SetTrigger("jump");
             }else
                 isFly=true;
             
@@ -105,6 +128,23 @@ public class MoveControl : MonoBehaviour
             yVelocity=1f;
         else
             yVelocity=0f;
+    }
+
+    void lockOnRotation()
+    {
+        FollowPlayer cam_follow = Camera.main.GetComponent<FollowPlayer>();
+        if (cam_follow == null || cam_follow.LockedTarget == null) return;
+
+        Vector3 dirToEnemy = cam_follow.LockedTarget.position - transform.position;
+
+        if (!isFly)
+            dirToEnemy.y = 0f;
+
+        if (dirToEnemy.magnitude > 0.1f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(dirToEnemy);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
     }
 
 
