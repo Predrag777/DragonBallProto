@@ -18,12 +18,15 @@ public class FollowPlayer : MonoBehaviour
     [Header("Clipping")]
     [SerializeField] float clipPadding = 0.3f;
     [SerializeField] LayerMask collisionMask = ~0;
+    [SerializeField] float clipZoomInSpeed = 10f;
+    [SerializeField] float clipZoomOutSpeed = 3f;
 
     [Header("Lock-On")]
     [SerializeField] float lockOnRange = 30f;
 
     float yaw;
     float pitch;
+    float currentDist;
 
     Transform lockedTarget;
     public Transform LockedTarget => lockedTarget;
@@ -36,6 +39,7 @@ public class FollowPlayer : MonoBehaviour
         Vector3 angles = transform.eulerAngles;
         yaw = angles.y;
         pitch = angles.x;
+        currentDist = distance;
     }
 
     void LateUpdate()
@@ -98,15 +102,19 @@ public class FollowPlayer : MonoBehaviour
         Vector3 desiredPosition2 = pivotPoint2 - rotation * Vector3.forward * distance;
 
         // Anti-clipping: raycast from pivot to desired position (skip while attacking)
-        float actualDist = distance;
+        float targetDist = distance;
         if (!CombatControl.IsAttacking &&
             Physics.SphereCast(pivotPoint2, clipPadding, (desiredPosition2 - pivotPoint2).normalized,
             out RaycastHit hit2, distance, collisionMask))
         {
-            actualDist = Mathf.Max(hit2.distance, minDistance);
+            targetDist = Mathf.Max(hit2.distance, minDistance);
         }
 
-        Vector3 finalPosition = pivotPoint2 - rotation * Vector3.forward * actualDist;
+        // Smooth: zoom in fast, zoom out slow
+        float speed = targetDist < currentDist ? clipZoomInSpeed : clipZoomOutSpeed;
+        currentDist = Mathf.Lerp(currentDist, targetDist, speed * Time.deltaTime);
+
+        Vector3 finalPosition = pivotPoint2 - rotation * Vector3.forward * currentDist;
 
         transform.position = finalPosition;
         transform.LookAt(pivotPoint2);

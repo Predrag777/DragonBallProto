@@ -21,6 +21,18 @@ public class MoveControl : MonoBehaviour
     [SerializeField] ParticleSystem powerUp;
     bool isTurnOn=false;
 
+    // PushAttack
+    bool isPushed=false;
+    float pushTimer=0f;
+    float pushDuration=3f;
+    float pushSpeed=10f;
+    Vector3 pushDirection;
+
+    // Hit combo tracking (enemy hitting me)
+    int hitCombo=0;
+    float hitComboTimer=0f;
+    float hitComboWindow=3f;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -33,6 +45,36 @@ public class MoveControl : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if(isPushed)
+        {
+            pushTimer-=Time.deltaTime;
+            Vector3 moveDir=pushDirection*pushSpeed;
+            moveDir.y=yVelocity;
+            controller.Move(moveDir*Time.deltaTime);
+
+            // Gravitacija tokom push-a
+            if(controller.isGrounded && yVelocity<0)
+                yVelocity=-2f;
+            else
+                yVelocity+=gravity*Time.deltaTime;
+
+            if(pushTimer<=0f)
+            {
+                isPushed=false;
+                animator.SetBool("end", true);
+            }
+
+            return;
+        }
+
+        // Hit combo reset
+        if(hitComboTimer>0f)
+        {
+            hitComboTimer-=Time.deltaTime;
+            if(hitComboTimer<=0f)
+                hitCombo=0;
+        }
+
         if(Input.GetKeyDown(KeyCode.F))//Cheet code
             isFly=false;
 
@@ -40,6 +82,7 @@ public class MoveControl : MonoBehaviour
         jump();
         fly();
         lockOnRotation();
+        pushAttack();
 
         if (Input.GetKey(KeyCode.E) && !isTurnOn)
         {
@@ -156,6 +199,48 @@ public class MoveControl : MonoBehaviour
         {
             Quaternion targetRotation = Quaternion.LookRotation(dirToEnemy);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
+    }
+
+    void pushAttack()
+    {
+        if(Input.GetKeyDown(KeyCode.O))
+        {
+            isPushed=true;
+            pushTimer=pushDuration;
+            pushDirection=-transform.forward;
+            animator.SetTrigger("flyBack");
+            animator.SetBool("end", false);
+        }
+    }
+
+    public void ApplyPush(Vector3 fromPosition)
+    {
+        Vector3 dir=(transform.position-fromPosition).normalized;
+        dir.y=0f;
+        isPushed=true;
+        pushTimer=pushDuration;
+        pushDirection=dir;
+        animator.SetTrigger("flyBack");
+        animator.SetBool("end", false);
+    }
+
+    public void RegisterHit(Vector3 attackerPos)
+    {
+        hitComboTimer=hitComboWindow;
+        hitCombo++;
+        if(hitCombo>=3)
+        {
+            hitCombo=0;
+            ApplyPush(attackerPos);
+        }
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if(other.CompareTag("EnemyFist"))
+        {
+            RegisterHit(other.transform.position);
         }
     }
 

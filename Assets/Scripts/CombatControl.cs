@@ -54,7 +54,7 @@ public class CombatControl : MonoBehaviour
             //canAttack=false;
             IsAttacking=true;
             if(count==1)
-                animator.SetTrigger("punch");
+                animator.SetTrigger("punch");//////
             else
                 animator.SetTrigger("punch"+count);
 

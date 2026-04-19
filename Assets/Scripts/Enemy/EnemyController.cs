@@ -17,6 +17,20 @@ public class EnemyController : MonoBehaviour
     float attackTimer=0f;
     int attackCount=1;
     bool isDead=false;
+    float yVelocity=0f;
+    float gravity=-9.81f;
+
+    // Push system
+    bool isPushed=false;
+    float pushTimer=0f;
+    float pushDuration=3f;
+    float pushSpeed=10f;
+    Vector3 pushDirection;
+
+    // Hit combo tracking (player hitting me)
+    int hitCombo=0;
+    float hitComboTimer=0f;
+    float hitComboWindow=3f;
 
     int c=1;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -31,6 +45,38 @@ public class EnemyController : MonoBehaviour
     void Update()
     {
         if(isDead || player==null) return;
+
+        // Gravitacija
+        if(controller.isGrounded && yVelocity<0)
+            yVelocity=-2f;
+        else
+            yVelocity+=gravity*Time.deltaTime;
+
+        controller.Move(Vector3.up*yVelocity*Time.deltaTime);
+
+        // Push efekat
+        if(isPushed)
+        {
+            pushTimer-=Time.deltaTime;
+            Vector3 moveDir=pushDirection*pushSpeed;
+            moveDir.y=yVelocity;
+            controller.Move(moveDir*Time.deltaTime);
+            animator.SetFloat("speed", 0f);
+            if(pushTimer<=0f)
+            {
+                isPushed=false;
+                animator.SetBool("end", true);
+            }
+            return;
+        }
+
+        // Hit combo reset
+        if(hitComboTimer>0f)
+        {
+            hitComboTimer-=Time.deltaTime;
+            if(hitComboTimer<=0f)
+                hitCombo=0;
+        }
 
         float dist=Vector3.Distance(transform.position, player.position);
         attackTimer-=Time.deltaTime;
@@ -49,9 +95,9 @@ public class EnemyController : MonoBehaviour
             if(dist>attackRange)
             {
                 // Trci ka igracu
-                Vector3 moveDir=dir.normalized;
-                moveDir.y=-2f; // gravity
-                controller.Move(moveDir*moveSpeed*Time.deltaTime);
+                Vector3 moveDir=dir.normalized*moveSpeed;
+                moveDir.y=yVelocity;
+                controller.Move(moveDir*Time.deltaTime);
                 animator.SetFloat("speed", moveSpeed);
             }
             else
@@ -87,7 +133,25 @@ public class EnemyController : MonoBehaviour
         Debug.Log("POGODIO GA   "+other.tag);
         if(other.CompareTag("fists") || other.CompareTag("Fireball")){////////////////////
             animator.SetTrigger("hit1");
+            hitComboTimer=hitComboWindow;
+            hitCombo++;
+            if(hitCombo>=3)
+            {
+                hitCombo=0;
+                ApplyPush(other.transform.position);
+            }
         }
+    }
+
+    public void ApplyPush(Vector3 fromPosition)
+    {
+        Vector3 dir=(transform.position-fromPosition).normalized;
+        dir.y=0f;
+        isPushed=true;
+        pushTimer=pushDuration;
+        pushDirection=dir;
+        animator.SetTrigger("flyBack");
+        animator.SetBool("end", false);
     }
 
     void hit(){
