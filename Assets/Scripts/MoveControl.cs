@@ -103,15 +103,7 @@ public class MoveControl : MonoBehaviour
         /*if(!controller.isGrounded)
             animator.SetFloat("speed",0f);
         else*/
-        if(horizontal != 0f || vertical != 0f)
-        {
-            if(Input.GetKey(KeyCode.LeftShift))
-                animator.SetFloat("speed", 6f);
-            else
-                animator.SetFloat("speed", 2f);
-        }
-        else
-            animator.SetFloat("speed", 0f);
+        animator.SetFloat("speed", controller.velocity.magnitude);
         controller.Move(direction*currentSpeed*Time.deltaTime);
     }
 
