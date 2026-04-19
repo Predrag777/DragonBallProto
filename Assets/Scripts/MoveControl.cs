@@ -18,12 +18,16 @@ public class MoveControl : MonoBehaviour
     [SerializeField] float rotationSpeed=10f;
     Animator animator;
 
+    [SerializeField] ParticleSystem powerUp;
+    bool isTurnOn=false;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         animator=GetComponent<Animator>();
         controller=GetComponent<CharacterController>();
+
+        powerUp.Stop();
     }
 
     // Update is called once per frame
@@ -36,6 +40,17 @@ public class MoveControl : MonoBehaviour
         jump();
         fly();
         lockOnRotation();
+
+        if (Input.GetKey(KeyCode.E) && !isTurnOn)
+        {
+            isTurnOn=true;
+            powerUp.Play();
+        }
+        if (Input.GetKeyUp(KeyCode.E))
+        {
+            isTurnOn=false;
+            powerUp.Stop();
+        }
 
         animator.SetBool("isFly", isFly);
     }
@@ -85,14 +100,18 @@ public class MoveControl : MonoBehaviour
 
         direction.y=yVelocity;
 
-        if(!controller.isGrounded)
+        /*if(!controller.isGrounded)
             animator.SetFloat("speed",0f);
+        else*/
+        if(horizontal != 0f || vertical != 0f)
+        {
+            if(Input.GetKey(KeyCode.LeftShift))
+                animator.SetFloat("speed", 6f);
+            else
+                animator.SetFloat("speed", 2f);
+        }
         else
-            animator.SetFloat("speed",controller.velocity.magnitude);
-        /*if(direction.x!=0 || direction.y!=0)
-            animator.SetFloat("speed",2f);
-        else
-            animator.SetFloat("speed",0f);*/
+            animator.SetFloat("speed", 0f);
         controller.Move(direction*currentSpeed*Time.deltaTime);
     }
 
@@ -110,9 +129,10 @@ public class MoveControl : MonoBehaviour
                 isFly=false;
                 yVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 animator.SetTrigger("jump");
-            }else
+            }else{
+                animator.SetTrigger("flip");
                 isFly=true;
-            
+            }
         }
         
         yVelocity+=gravity*Time.deltaTime;

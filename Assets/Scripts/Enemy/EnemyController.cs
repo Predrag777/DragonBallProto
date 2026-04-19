@@ -22,7 +22,7 @@ public class EnemyController : MonoBehaviour
 
     void OnTriggerEnter(Collider other){
         Debug.Log("POGODIO GA   "+other.tag);
-        if(other.CompareTag("fists")){
+        if(other.CompareTag("fists") || other.CompareTag("Fireball")){////////////////////
             animator.SetTrigger("hit1");
         }
     }

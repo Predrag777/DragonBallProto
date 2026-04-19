@@ -66,9 +66,10 @@ public class FollowPlayer : MonoBehaviour
             Vector3 dirToEnemy = (lockedTarget.position - targetPlayer.position).normalized;
             Vector3 desiredPosition = pivotPoint - dirToEnemy * distance + Vector3.up * 2f;
 
-            // Anti-clipping
+            // Anti-clipping (skip while attacking)
             float actualDistance = distance;
-            if (Physics.SphereCast(pivotPoint, clipPadding, (desiredPosition - pivotPoint).normalized,
+            if (!CombatControl.IsAttacking &&
+                Physics.SphereCast(pivotPoint, clipPadding, (desiredPosition - pivotPoint).normalized,
                 out RaycastHit hit, distance, collisionMask))
             {
                 actualDistance = Mathf.Max(hit.distance, minDistance);
@@ -96,9 +97,10 @@ public class FollowPlayer : MonoBehaviour
         Vector3 pivotPoint2 = targetPlayer.position + offset;
         Vector3 desiredPosition2 = pivotPoint2 - rotation * Vector3.forward * distance;
 
-        // Anti-clipping: raycast from pivot to desired position
+        // Anti-clipping: raycast from pivot to desired position (skip while attacking)
         float actualDist = distance;
-        if (Physics.SphereCast(pivotPoint2, clipPadding, (desiredPosition2 - pivotPoint2).normalized,
+        if (!CombatControl.IsAttacking &&
+            Physics.SphereCast(pivotPoint2, clipPadding, (desiredPosition2 - pivotPoint2).normalized,
             out RaycastHit hit2, distance, collisionMask))
         {
             actualDist = Mathf.Max(hit2.distance, minDistance);
