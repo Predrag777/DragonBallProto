@@ -35,12 +35,12 @@ public class CombatControl : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Q)){/////
+        if (Input.GetKeyDown(KeyCode.Q) && canAttack){/////
             source.PlayOneShot(fireWhoosh);
             animator.SetTrigger("fire");
         }
         
-        attackController();
+        attackController();//////////////
         //shootController();
     }
 
@@ -51,7 +51,7 @@ public class CombatControl : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
-            //canAttack=false;
+            canAttack=false;
             IsAttacking=true;
             if(count==1)
                 animator.SetTrigger("punch");//////
@@ -82,7 +82,7 @@ public class CombatControl : MonoBehaviour
             if (fb == null) return;
 
             //animator.SetTrigger("fire");
-
+            canAttack=false;///////////////
             fb.transform.position = shootPoint.position;
             fb.transform.rotation = shootPoint.rotation;
 
